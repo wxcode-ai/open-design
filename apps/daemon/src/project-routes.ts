@@ -255,6 +255,7 @@ export function registerProjectRoutes(app: Express, ctx: RegisterProjectRoutesDe
               `[plugins] default-scenario fallback skipped for project ${id}: ${resolved.body?.error?.code ?? 'unknown'}`,
             );
           } else {
+            dbDeleteProject(db, id);
             return res.status(resolved.status).json(resolved.body);
           }
         } else {

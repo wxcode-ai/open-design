@@ -172,7 +172,7 @@ interface Props {
   projectsLoading?: boolean;
   designSystems?: DesignSystemSummary[];
   defaultDesignSystemId?: string | null;
-  onSubmit: (payload: PluginLoopSubmit) => void;
+  onSubmit: (payload: PluginLoopSubmit) => Promise<boolean | void> | boolean | void;
   onOpenProject: (id: string) => void;
   onViewAllProjects: () => void;
   onBrowseRegistry?: () => void;
@@ -1400,7 +1400,7 @@ export function HomeView({
     // Scenario plugins (chips / preset cards) and explicit skill picks are
     // mutually exclusive routing sources — never send both (#2972).
     const resolvedSkillId = submittedActive ? null : activeSkill?.id ?? null;
-    onSubmit({
+    Promise.resolve(onSubmit({
       prompt: promptText,
       pluginId: submittedActive?.record.id ?? DEFAULT_UNSELECTED_SCENARIO_PLUGIN_ID,
       skillId: resolvedSkillId,
@@ -1415,6 +1415,8 @@ export function HomeView({
       contextMcpServers,
       contextConnectors,
       attachments: stagedFiles,
+    })).catch((err: unknown) => {
+      setError(err instanceof Error ? err.message : String(err));
     });
   }
 
