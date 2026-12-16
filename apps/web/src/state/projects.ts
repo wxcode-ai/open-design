@@ -51,6 +51,8 @@ export async function getProject(id: string): Promise<Project | null> {
   }
 }
 
+export class ProjectCapabilitiesError extends Error {}
+
 export async function createProject(input: {
   name: string;
   skillId: string | null;
@@ -82,13 +84,28 @@ export async function createProject(input: {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, ...input }),
     });
-    if (!resp.ok) return null;
+    if (!resp.ok) {
+      if (resp.status === 409) {
+        const body = await resp.json().catch(() => null);
+        const error = body?.error;
+        if (error?.code === 'capabilities-required') {
+          const data = error.data;
+          throw new ProjectCapabilitiesError([
+            error.message,
+            Array.isArray(data?.missing) ? data.missing.join(', ') : '',
+            Array.isArray(data?.remediation) ? data.remediation.join(' ') : '',
+          ].filter(Boolean).join(' '));
+        }
+      }
+      return null;
+    }
     return (await resp.json()) as {
       project: Project;
       conversationId: string;
       appliedPluginSnapshotId?: string;
     };
-  } catch {
+  } catch (error) {
+    if (error instanceof ProjectCapabilitiesError) throw error;
     return null;
   }
 }

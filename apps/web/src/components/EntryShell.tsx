@@ -511,7 +511,7 @@ export function EntryShell({
         : {}),
       ...(payload.workingDir ? { userWorkingDir: payload.workingDir } : {}),
     };
-    onCreateProject({
+    return onCreateProject({
       name,
       skillId: payload.skillId ?? null,
       designSystemId: payload.designSystemId ?? null,
