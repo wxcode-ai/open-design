@@ -343,9 +343,19 @@ export function setMarketplaceTrust(
   id: string,
   trust: MarketplaceTrustTier,
 ): MarketplaceRow | null {
-  const info = db.prepare(`UPDATE plugin_marketplaces SET trust = ? WHERE id = ?`).run(trust, id);
-  if (info.changes === 0) return null;
-  return getMarketplace(db, id);
+  return db.transaction(() => {
+    const existing = getMarketplace(db, id);
+    if (!existing) return null;
+    db.prepare(`UPDATE plugin_marketplaces SET trust = ? WHERE id = ?`).run(trust, id);
+    const rank = { restricted: 0, trusted: 1, official: 2 };
+    if (rank[trust] > rank[existing.trust]) {
+      db.prepare(`
+        UPDATE installed_plugins SET marketplace_trust = ?, trust = 'trusted'
+        WHERE source_marketplace_id = ?
+      `).run(trust, id);
+    }
+    return getMarketplace(db, id);
+  })();
 }
 
 export interface RefreshMarketplaceResult {
